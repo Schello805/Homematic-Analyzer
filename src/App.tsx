@@ -3411,7 +3411,7 @@ function App() {
               <p className="eyebrow">Logs</p>
               <h2>Logauswertung</h2>
               <InfoTooltip label="Datenschutz bei KI-Analyse">
-                Hier stehen die zuletzt vom Collector übertragenen Logs 1:1. Erst nach deinem Klick auf „Fehler prüfen“ oder „Gesamten Log analysieren“ werden die gewählten Logzeilen an den konfigurierten KI-Anbieter gesendet.
+                Hier stehen die zuletzt vom Collector übertragenen Logs 1:1. Erst nach deinem Klick auf „Fehler mit KI prüfen“ oder „Gesamten Log analysieren“ werden die gewählten Logzeilen an den konfigurierten KI-Anbieter gesendet.
               </InfoTooltip>
             </div>
             <div className="logs-actions">
@@ -3439,7 +3439,7 @@ function App() {
               onClick={() => void analyzeLogsWithAi()}
               disabled={aiLogLoading}
             >
-              {aiLogLoading ? "KI analysiert ..." : aiLogMode === "issues" ? "Fehler prüfen" : "Gesamten Log analysieren"}
+              {aiLogLoading ? "KI analysiert ..." : aiLogMode === "issues" ? "Fehler mit KI prüfen" : "Gesamten Log analysieren"}
             </button>
           </div>
 
