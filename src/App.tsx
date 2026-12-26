@@ -237,6 +237,8 @@ function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   const hasAnalysis = Boolean(analysis);
+  const initialAnalysisAttempted = useRef(false);
+  const lastAnalysisSuccess = useRef(0);
   const analysisDataRefreshing = loading || analysisAutoRefreshing;
   const startupDataSources = [
     { id: "ccu", label: "CCU & XML-API", detail: "Geräte, Meldungen und Livewerte" },
@@ -1833,6 +1835,11 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (hasAnalysis || currentPage !== "analysis" || loading || !setupProgress.complete || initialAnalysisAttempted.current) return;
+    void runAnalysis(undefined, undefined, false);
+  }, [hasAnalysis, currentPage, loading, setupProgress.complete]);
+
+  useEffect(() => {
     if (!hasAnalysis || currentPage !== "analysis" || loading) return;
 
     let isActive = true;
@@ -1859,7 +1866,7 @@ function App() {
 
     setDashboardRefreshProgress(0);
     setDashboardRefreshSecondsLeft(60);
-    void refreshAnalysisSnapshot();
+    if (Date.now() - lastAnalysisSuccess.current >= refreshEveryMs) void refreshAnalysisSnapshot();
 
     const refreshInterval = window.setInterval(() => {
       nextRefreshAt = Date.now() + refreshEveryMs;
@@ -2028,8 +2035,9 @@ function App() {
     return (await response.json()) as AnalysisResponse;
   }
 
-  async function runAnalysis(event?: FormEvent<HTMLFormElement>, targetCheckId?: string) {
+  async function runAnalysis(event?: FormEvent<HTMLFormElement>, targetCheckId?: string, notify = true) {
     event?.preventDefault();
+    initialAnalysisAttempted.current = true;
     setCurrentPage("analysis");
     setLoading(true);
     setActiveAnalysisStep(0);
@@ -2042,7 +2050,8 @@ function App() {
     });
 
     try {
-      const [data] = await Promise.all([fetchAnalysisSnapshot({ notify: true }), wait(2600)]);
+      const [data] = await Promise.all([fetchAnalysisSnapshot({ notify }), wait(2600)]);
+      lastAnalysisSuccess.current = Date.now();
       setActiveAnalysisStep(analysisSteps.length - 1);
       const criticalCount = data.checks.filter((check) => check.status === "critical").length;
       const unavailableCount = data.checks.filter((check) => check.status === "unavailable").length;
