@@ -3321,9 +3321,7 @@ function App() {
         <section className="panel diagnostics-page">
           <div className="panel__header diagnostics-page__header">
             <div>
-              <p className="eyebrow">Status & Diagnose</p>
-              <h2>Welche Datenquelle funktioniert?</h2>
-              <p>Diese Ansicht zeigt den letzten Erfolg, das Datenalter und den konkreten Fehler jeder Quelle. Passwörter und Tokens werden niemals angezeigt.</p>
+              <h2>Datenquellen & Status</h2>
             </div>
             <button type="button" className="ghost-button" onClick={() => void loadDiagnostics(true)} disabled={diagnosticsLoading}>
               {diagnosticsLoading ? "Status wird geladen …" : "Status aktualisieren"}
@@ -3631,7 +3629,6 @@ function App() {
         <section className="results">
           <div className="results__header">
             <div>
-              <p className="eyebrow">Ergebnis</p>
               <h2>Analyse vom {new Date(analysis.generatedAt).toLocaleString("de-DE")}</h2>
               <span className={`data-age data-age-${formatDataAge(analysis.generatedAt).state}`}>
                 {formatDataAge(analysis.generatedAt).label}
@@ -3658,18 +3655,15 @@ function App() {
             <div className="analysis-data-progress" aria-live="polite">
               <span aria-hidden="true">↻</span>
               <div>
-                <strong>Neue Daten werden gerade eingelesen</strong>
-                <p>{loading ? `${analysisSteps[activeAnalysisStep]?.detail ?? "Datenquellen werden geprüft."} Die bisherigen Ergebnisse bleiben sichtbar.` : "Die letzten bestätigten Werte bleiben sichtbar, bis die nächste Antwort vollständig eingetroffen ist."}</p>
+                <strong>Daten werden aktualisiert …</strong>
               </div>
-              <small>Keine „0“-Werte, bevor eine Quelle tatsächlich geantwortet hat.</small>
             </div>
           )}
 
           <section className="analysis-source-hub" aria-labelledby="analysis-source-title">
             <div className="analysis-source-hub__header">
               <div>
-                <p className="eyebrow">Datenquellen</p>
-                <h3 id="analysis-source-title">Woher kommen die Ergebnisse?</h3>
+                <h3 id="analysis-source-title">Datenquellen</h3>
               </div>
               <button type="button" className="light-button" onClick={() => navigateTo("diagnostics")}>
                 Status öffnen
@@ -3744,8 +3738,7 @@ function App() {
             <section className="guided-actions" aria-labelledby="guided-actions-title">
               <div className="guided-actions__header">
                 <div>
-                  <p className="eyebrow">Nächste Schritte</p>
-                  <h3 id="guided-actions-title">Das solltest du jetzt tun</h3>
+                  <h3 id="guided-actions-title">Nächste Schritte</h3>
                   <InfoTooltip label="So verwendest du die Liste">
                     Nach Priorität sortiert. Öffne nur den Schritt, den du gerade bearbeiten möchtest.
                   </InfoTooltip>
@@ -3841,7 +3834,7 @@ function App() {
                   </details>
                 </div>
               ) : (
-                <div className="system-metric-groups">
+                <div className="metric-grid">
                   {(() => {
                   const history = analysis.systemDashboard.history ?? [];
                   const timeLabels = historyTimeLabels(history);
@@ -3851,7 +3844,6 @@ function App() {
 
                   const metrics = [
                   {
-                    group: "performance",
                     label: "CPU",
                     value: formatCpu(analysis.systemDashboard.cpu),
                     hint: "Systemlast der CCU/RaspberryMatic.",
@@ -3863,7 +3855,6 @@ function App() {
                     timeLabels
                   },
                   {
-                    group: "performance",
                     label: "RAM",
                     value: formatMemory(analysis.systemDashboard.memory),
                     hint: "Arbeitsspeicher der CCU/RaspberryMatic.",
@@ -3875,7 +3866,6 @@ function App() {
                     timeLabels
                   },
                   {
-                    group: "performance",
                     label: "Temperatur",
                     value: formatTemperature(analysis.systemDashboard.temperature),
                     hint: analysis.systemDashboard.temperature ? "CPU-/Systemtemperatur der Zentrale." : "Das CCU Add-on installieren oder aktualisieren.",
@@ -3887,7 +3877,12 @@ function App() {
                     timeLabels
                   },
                   {
-                    group: "storage",
+                    label: "Uptime",
+                    value: formatUptime(analysis.systemDashboard.uptime),
+                    hint: "Laufzeit seit dem letzten Neustart.",
+                    help: "Wenn nicht verfügbar: CCU Add-on erneut installieren. Es liest `uptime` direkt auf der Zentrale."
+                  },
+                  {
                     label: "Lokaler Speicher",
                     value: formatDisk(analysis.systemDashboard.disk),
                     hint: "Interner Speicherbereich der CCU/RaspberryMatic.",
@@ -3902,7 +3897,6 @@ function App() {
                     })()
                   },
                   {
-                    group: "storage",
                     label: "Backup-Speicher",
                     value: formatDisk(analysis.systemDashboard.backupDisk),
                     hint: "Speicherplatz des Dateisystems, auf dem das neueste Backup liegt – USB-Stick oder gemountetes NAS.",
@@ -3917,7 +3911,6 @@ function App() {
                     })()
                   },
                   {
-                    group: "storage",
                     label: "Backup-Mounts",
                     value: analysis.systemDashboard.backupMountPoints?.join(" · ") || "keine Netzwerkfreigabe erkannt",
                     hint: analysis.systemDashboard.backupMountPoints?.length
@@ -3926,7 +3919,6 @@ function App() {
                     help: "Der Mountpunkt wird direkt aus der CCU-Mount-Tabelle gelesen. Nur Freigaben vom Typ NFS, NFS4, CIFS oder SMB werden angezeigt."
                   },
                   {
-                    group: "storage",
                     label: "Backups",
                     value: formatBackups(
                       analysis.systemDashboard.backups,
@@ -3941,29 +3933,9 @@ function App() {
                       setBackupPage(0);
                       setShowBackupModal(true);
                     } : undefined
-                  },
-                  {
-                    group: "operation",
-                    label: "Uptime",
-                    value: formatUptime(analysis.systemDashboard.uptime),
-                    hint: "Laufzeit seit dem letzten Neustart.",
-                    help: "Wenn nicht verfügbar: CCU Add-on erneut installieren. Es liest `uptime` direkt auf der Zentrale."
                   }
                 ];
-                  const groups = [
-                    { id: "performance", title: "Leistung", description: "CPU, Arbeitsspeicher und Temperatur" },
-                    { id: "storage", title: "Speicher & Backups", description: "Interner Speicher, Backup-Medium und Datensicherungen" },
-                    { id: "operation", title: "Betrieb", description: "Laufzeit und Neustarts der Zentrale" }
-                  ];
-
-                  return groups.map((group) => (
-                    <section className={`system-metric-group system-metric-group-${group.id}`} key={group.id}>
-                      <header>
-                        <strong>{group.title}</strong>
-                        <span>{group.description}</span>
-                      </header>
-                      <div className="metric-grid">
-                        {metrics.filter((metric) => metric.group === group.id).map((metric) => (
+                  return metrics.map((metric) => (
                   <div
                     className={`metric-card ${metric.usageStatus ? `metric-card-${metric.usageStatus}` : ""} ${metric.onClick ? "metric-card-clickable" : ""}`}
                     key={metric.label}
@@ -3991,11 +3963,10 @@ function App() {
                         </button>
                       </div>
                       <div className="metric-tooltip" role="tooltip">
-                        {metric.help}
+                        {metric.hint} {metric.help}
                       </div>
                     </div>
                     <strong>{metric.value}</strong>
-                    <em>{metric.hint}</em>
                     {metric.sparkline && (
                       <div className="metric-chart" aria-label={metric.sparklineLabel}>
                         <div className="metric-chart__axis">
@@ -4019,9 +3990,6 @@ function App() {
                       </div>
                     )}
                   </div>
-                        ))}
-                      </div>
-                    </section>
                   ));
                   })()}
                 </div>
