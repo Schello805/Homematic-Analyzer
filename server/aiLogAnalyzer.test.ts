@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { explainAiEvidence, isBenignLogLine, prepareLogLines } from "./aiLogAnalyzer.js";
+import { explainAiEvidence, isBenignLogLine, prepareLogLines, withDeviceNames } from "./aiLogAnalyzer.js";
+
+test("ordnet setValue-Adressen einmal zu und lässt Objekt-IDs unverändert", () => {
+  const data = { devices: [
+    { name: "Lampe", serial: "00151BE98DD901" },
+    { name: "Schalter", address: "BidCos-RF.NEQ0115493:0" }
+  ] };
+  const line = 'Fehler 00151BE98DD901:6: setValue {"00151BE98DD901:6","COLOR",0}';
+  assert.equal(withDeviceNames(line, data), "Lampe – " + line);
+  assert.equal(withDeviceNames("NEQ0115493:1", data), "Schalter – NEQ0115493:1");
+  assert.equal(withDeviceNames("Objekt-ID 65535", data), "Objekt-ID 65535");
+});
 
 test("filtert im Einsteiger-Modus nur Fehler und Warnungen", () => {
   const result = prepareLogLines([

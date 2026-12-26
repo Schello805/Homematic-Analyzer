@@ -71,6 +71,7 @@ function buildPrompt(logLines: string[], mode: AiLogMode, totalLines: number, su
     "{ \"severity\": \"ok|improvement|warning|critical\", \"summary\": string, \"recommendation\": string, \"evidence\": string[], \"details\": string[] }",
     "Schreibe für normale Anwender verständlich und kurz.",
     "Jeder Eintrag in evidence muss zuerst in Alltagssprache erklären, was die Meldung bedeutet und welches Gerät oder welcher Kanal betroffen ist.",
+    "Behalte bei jeder gerätebezogenen Meldung die originale Seriennummer mit Kanal bei. Erfinde keine Gerätenamen.",
     "Hänge den technischen Originalbeleg erst danach an. Gib niemals nur einen Parameternamen, eine Adresse oder eine rohe Logzeile als Erklärung aus.",
     "Erkläre ausdrücklich, ob eine Meldung allein bereits einen Defekt beweist oder nur beobachtet werden sollte.",
     "Nenne nicht als Ergebnis, dass für ein Gerät kein Firmwareupdate verfügbar ist. Das ist ein Normalzustand, kein hilfreicher Analysefund.",
@@ -80,13 +81,36 @@ function buildPrompt(logLines: string[], mode: AiLogMode, totalLines: number, su
   ].join("\n");
 }
 
-function resolveDeviceLabel(channel: string, masterdata?: CcuMasterdataPayload): string {
-  const address = channel.split(":")[0].trim().toUpperCase();
+function deviceAddress(value: string) {
+  return value.trim().replace(/^(?:HmIP-RF|BidCos-RF|BidCos-Wired)\./i, "").replace(/:\d+$/, "").toUpperCase();
+}
+
+function deviceName(channel: string, masterdata?: CcuMasterdataPayload) {
+  const address = deviceAddress(channel);
+  if (!address) return;
   const device = masterdata?.devices?.find((item) =>
+    item.name?.trim() && deviceAddress(item.name) !== address &&
     [item.serial, item.address, item.rfAddress, item.radioAddress]
-      .some((identifier) => String(identifier ?? "").trim().toUpperCase() === address)
+      .some((identifier) => deviceAddress(String(identifier ?? "")) === address)
   );
-  return device?.name?.trim() ? `${device.name} (${channel})` : `Kanal ${channel}`;
+  return device?.name?.trim();
+}
+
+function resolveDeviceLabel(channel: string, masterdata?: CcuMasterdataPayload): string {
+  const name = deviceName(channel, masterdata);
+  return name ? `${name} (${channel})` : `Kanal ${channel}`;
+}
+
+export function withDeviceNames(text: string, masterdata?: CcuMasterdataPayload) {
+  const labels = new Map<string, string>();
+  for (const [channel] of text.matchAll(/\b[A-Z0-9]{6,}(?::\d+)?\b/gi)) {
+    if (!/\d/.test(channel) || (!channel.includes(":") && /^\d{1,9}$/.test(channel))) continue;
+    const key = deviceAddress(channel);
+    if (labels.has(key)) continue;
+    const name = deviceName(channel, masterdata);
+    if (name && !text.includes(name)) labels.set(key, name);
+  }
+  return labels.size ? `${[...labels.values()].join(", ")} – ${text}` : text;
 }
 
 export function explainAiEvidence(detail: string, masterdata?: CcuMasterdataPayload): string {
@@ -145,18 +169,19 @@ function normalizeAiResult(
   masterdata?: CcuMasterdataPayload
 ): AnalysisCheck {
   const status = result.severity && allowedStatuses.has(result.severity) ? result.severity : "improvement";
+  const annotate = (text: string) => withDeviceNames(text, masterdata);
   const evidence = Array.isArray(result.evidence)
-    ? result.evidence.filter(Boolean).slice(0, 8).map((detail) => explainAiEvidence(detail, masterdata))
+    ? result.evidence.filter(Boolean).slice(0, 8).map((detail) => annotate(explainAiEvidence(detail, masterdata)))
     : [];
-  const details = Array.isArray(result.details) ? result.details.filter(Boolean).slice(0, 8) : [];
+  const details = Array.isArray(result.details) ? result.details.filter(Boolean).slice(0, 8).map(annotate) : [];
 
   return {
     id: "ai-log-analysis",
     title: "KI-Logauswertung",
     category: "Belege",
     status,
-    summary: result.summary?.trim() || "Die KI hat Logzeilen geprüft, aber keine klare Kurzfassung geliefert.",
-    recommendation: result.recommendation?.trim() || "Prüfe die genannten Logbelege manuell, bevor du Änderungen vornimmst.",
+    summary: annotate(result.summary?.trim() || "Die KI hat Logzeilen geprüft, aber keine klare Kurzfassung geliefert."),
+    recommendation: annotate(result.recommendation?.trim() || "Prüfe die genannten Logbelege manuell, bevor du Änderungen vornimmst."),
     access: ["ssh"],
     evidence: evidence.map((detail) => ({
       source: "KI-Loganalyse",

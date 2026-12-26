@@ -2244,7 +2244,13 @@ app.post("/api/logs/analyze-ai", async (request, response) => {
   }
 
   const notificationSettings = mergeNotificationSettings(persistedNotificationSettings);
-  const aiLogAnalysis = await createAiLogAnalysis(notificationSettings, latestCollector, parsed.data.mode, latestCcuMasterdata);
+  const aiLogAnalysis = await createAiLogAnalysis(notificationSettings, latestCollector, parsed.data.mode, {
+    devices: [
+      ...(latestCcuMasterdata?.devices ?? []),
+      ...(latestCcuSnapshot?.devices ?? []),
+      ...(latestCcuMasterdata?.askSinDevList?.devices ?? []).map(({ name, serial }) => ({ name, serial }))
+    ]
+  });
 
   if (!aiLogAnalysis) {
     response.status(400).json({
