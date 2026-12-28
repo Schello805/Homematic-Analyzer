@@ -5,6 +5,14 @@
 
 Eine Web-App zur verständlichen Analyse von Homematic-, CCU3-, CCU2- und RaspberryMatic-Installationen.
 
+## Geräte und Verlauf
+
+Unter **Geräte** nach Name, Adresse oder Typ suchen und den Gerätenamen anklicken. Die Akte zeigt den letzten erfolgreichen CCU-Stand, verfügbare Snifferwerte und bis zu zwölf aktuelle Fehler- und Warnzeilen mit passender Adresse. Der Filter „Geändert · 24 h“ zeigt beobachtete Statuswechsel und Empfangssprünge ab 10 dB bei gleicher Messquelle. Der Tagesvergleich benötigt eine 24 bis 26 Stunden alte Vergleichsmessung. Zeitangaben bei Änderungen bezeichnen die Erkennung beim Abruf.
+
+Mit gespeicherter CCU-Adresse und XML-API-Token fragt der Server bei ausbleibenden Messungen etwa alle 15 Minuten ab. Ohne laufenden Analyzer entstehen Lücken. Die lokale Historie in `.data/device-history` speichert pro Geräteadresse stündliche Werte und zwischenzeitlich erkannte Änderungen. Sie hält 30 Tage vor und entfernt abgelaufene Tagesdateien automatisch. Vorhandene Sicherungen können ältere Daten enthalten.
+
+„Gerät mit KI prüfen“ sendet auf Klick Gerätekennung, Typ, Messwerte einschließlich verfügbarer Snifferdaten, Tagesvergleich sowie je bis zu zwölf Änderungen und Logtreffer an den eingerichteten KI-Anbieter. Programme und Direktverknüpfungen werden derzeit nicht erfasst.
+
 ## Idee
 
 Der Analyzer arbeitet modular:

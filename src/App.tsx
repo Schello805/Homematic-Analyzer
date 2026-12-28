@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import packageInfo from "../package.json";
+import { Devices } from "./Devices";
 import { EvidenceDetail, SourceBadge } from "./components/analysis/EvidenceDetail";
 import { SignalQualityDeviceList, type SignalReceiverOption } from "./components/analysis/SignalQualityDeviceList";
 import { isSignalQualityEvidence, SignalQualityEvidenceTable } from "./components/analysis/SignalQualityEvidenceTable";
@@ -121,7 +122,7 @@ function App() {
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(initialNotificationSettings);
   const [currentPage, setCurrentPage] = useState<AppPage>(() => {
     const stored = readSessionValue("homematic-analyzer-page");
-    return ["analysis", "dc", "logs", "diagnostics", "setup", "settings"].includes(stored ?? "") ? stored as AppPage : "analysis";
+    return ["analysis", "devices", "dc", "logs", "diagnostics", "setup", "settings"].includes(stored ?? "") ? stored as AppPage : "analysis";
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const updateReloadStarted = useRef(false);
@@ -220,6 +221,7 @@ function App() {
 
   const pageLabels = {
     analysis: "Analyse",
+    devices: "Geräte",
     dc: "DC-Analyzer",
     logs: "Logs",
     diagnostics: "Status",
@@ -2213,6 +2215,7 @@ function App() {
             <button type="button" className={currentPage === "analysis" ? "is-active" : ""} onClick={() => navigateTo("analysis")}>
               Analyse
             </button>
+            <button type="button" className={currentPage === "devices" ? "is-active" : ""} onClick={() => navigateTo("devices")}>Geräte</button>
             {form.snifferEnabled && (
               <button type="button" className={currentPage === "dc" ? "is-active" : ""} onClick={() => navigateTo("dc")}>
                 DC-Analyzer
@@ -3554,6 +3557,7 @@ function App() {
         </section>
       )}
 
+      {currentPage === "devices" && <Devices start={() => void runAnalysis()} />}
       {currentPage === "analysis" && (
         <>
       {!analysis && <form className="analysis-start panel" onSubmit={runAnalysis}>

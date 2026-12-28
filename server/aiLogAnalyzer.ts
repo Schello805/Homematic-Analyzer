@@ -24,6 +24,10 @@ export function isClearingEventLine(line: string): boolean {
   return clearingEventPattern.test(line);
 }
 
+export function isIssueLine(line: string) {
+  return issuePattern.test(line);
+}
+
 export function isBenignLogLine(line: string): boolean {
   return isClearingEventLine(line) || benignFirmwareStatusPattern.test(line) || benignRegaXmlApiReadPattern.test(line);
 }
@@ -36,7 +40,7 @@ export function prepareLogLines(logs: string[], mode: AiLogMode) {
     .map((line) => line.slice(0, 1000));
   const diagnosticLines = cleanedLines.filter((line) => !isBenignLogLine(line));
   const selectedLines = mode === "issues"
-    ? diagnosticLines.filter((line) => issuePattern.test(line))
+    ? diagnosticLines.filter(isIssueLine)
     : diagnosticLines;
   const limitedLines: string[] = [];
   let characterCount = 0;
@@ -257,7 +261,8 @@ export async function createAiLogAnalysis(
   settings: NotificationSettings,
   collector?: CollectorPayload,
   mode: AiLogMode = "issues",
-  masterdata?: CcuMasterdataPayload
+  masterdata?: CcuMasterdataPayload,
+  deviceDiagnosis = false
 ): Promise<AnalysisCheck | undefined> {
   const aiSettings = settings.ai;
   const preparedLogs = prepareLogLines(collector?.logs ?? [], mode);
@@ -305,7 +310,8 @@ export async function createAiLogAnalysis(
   }
 
   try {
-    const prompt = buildPrompt(logLines, mode, preparedLogs.totalLines, preparedLogs.suppressedLines);
+    const prompt = buildPrompt(logLines, mode, preparedLogs.totalLines, preparedLogs.suppressedLines)
+      + (deviceDiagnosis ? "\nGerätediagnose: Die Einträge enthalten auch CCU-Messungen und Statuswechsel. Vergleiche Zeitstempel, Empfang und Logfehler. Negative delta24hDb bedeuten schlechteren Empfang. Trenne Beobachtungen von Vermutungen und nenne einen konkreten nächsten Prüfschritt. Fehlende Messwerte sind kein Fehler." : "");
     const normalizedSettings = {
       enabled: Boolean(aiSettings.enabled),
       provider,

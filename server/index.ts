@@ -9,7 +9,8 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import { createAiLogAnalysis } from "./aiLogAnalyzer.js";
+import { createAiLogAnalysis, isBenignLogLine, isIssueLine } from "./aiLogAnalyzer.js";
+import { DeviceHistory, hour, serial } from "./deviceHistory.js";
 import { createAnalysis } from "./analyzer.js";
 import { extractCentralProductFromText, extractCentralVersionFromText, readCcuSnapshot } from "./ccuClient.js";
 import { decodeBase64Lines, parseCollectorAddons } from "./collectorPayload.js";
@@ -34,6 +35,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
 const frontendDist = join(root, "dist");
 const dataDir = join(root, ".data");
+const deviceHistory = new DeviceHistory(join(dataDir, "device-history"));
 const localDatabaseFile = join(dataDir, "homematic-analyzer-db.json");
 const ccuMasterdataFile = join(dataDir, "ccu-masterdata.json");
 const notificationSettingsFile = join(dataDir, "notification-settings.json");
@@ -56,6 +58,7 @@ let snifferReaderLastExitCode: number | null | undefined;
 let persistedNotificationSettings: NotificationSettings | undefined;
 let notificationMonitorState: NotificationMonitorState = {};
 let notificationMonitorRunning = false;
+let lastHistoryAttempt = 0;
 let collectorHistory: CollectorHistoryPoint[] = [];
 let analysisHistory: AnalysisHistoryEntry[] = [];
 let snifferHistory: SnifferHistoryPoint[] = [];
@@ -1477,6 +1480,7 @@ async function persistCcuMasterdata(payload: CcuMasterdataPayload) {
 async function persistCcuSnapshot(snapshot: CcuSnapshot | undefined) {
   if (!isPersistableCcuSnapshot(snapshot)) return;
   latestCcuSnapshot = snapshot;
+  void deviceHistory.record(snapshot.devices, Date.parse(snapshot.collectedAt));
   await updateLocalDatabase(localDatabaseFile, (currentDatabase) => ({
     ...currentDatabase,
     latestCcuSnapshot: snapshot
@@ -1590,6 +1594,10 @@ async function runNotificationMonitor() {
     const setup = database.setupDefaults ?? {};
     const settings = mergeNotificationSettings(persistedNotificationSettings);
     if (!setup.ccuHost || !notificationChannelsEnabled(settings)) {
+      if (setup.ccuHost && setup.xmlApiToken && Date.now() - Math.max(lastHistoryAttempt, Date.parse(latestCcuSnapshot?.collectedAt ?? "") || 0) >= hour / 4) {
+        lastHistoryAttempt = Date.now();
+        await persistCcuSnapshot(await readCcuSnapshot({ ...setup, ccuHost: setup.ccuHost }));
+      }
       await persistNotificationMonitorState({
         ...notificationMonitorState,
         lastRunAt: new Date().toISOString(),
@@ -2218,6 +2226,47 @@ app.get("/api/routing/topology", (_request, response) => {
   ));
 });
 
+function deviceReport() {
+  const snapshot = latestCcuSnapshot;
+  const at = Date.parse(snapshot?.collectedAt ?? "");
+  const logs = (latestCollector?.logs ?? []).filter(line => !isBenignLogLine(line) && isIssueLine(line))
+    .map(line => ({ line, tokens: new Set(line.toUpperCase().split(/[^A-Z0-9_-]+/)) }));
+  return (snapshot?.devices ?? []).map(device => {
+    const id = serial(device.address);
+    const radio = latestSnifferSnapshot?.devices.find(d => id && serial(d.serial || d.address) === id);
+    const { points, events, delta } = deviceHistory.read(device, at);
+    const issues = logs.filter(entry => id && entry.tokens.has(id)).slice(-12).map(entry => entry.line);
+    return { ...device, id, points, events, delta, issues, radio };
+  });
+}
+
+app.get("/api/devices", (req, res) => {
+  preventHttpCaching(res);
+  const rows = deviceReport();
+  const devices = rows.map(({ points, ...row }) => ({
+    ...row, points: row.id === req.query.id ? points : points.slice(-1)
+  }));
+  res.json({ devices, at: latestCcuSnapshot?.collectedAt, logsAt: latestCollector?.collectedAt, error: deviceHistory.error });
+});
+
+app.post("/api/devices/diagnose", async (req, res) => {
+  const row = deviceReport().find(d => d.id && d.id === req.body?.id);
+  if (!row) return res.status(404).json({ error: "Gerät nicht gefunden." });
+  const logs = [
+    ...row.issues,
+    "Logauszug vom " + (latestCollector?.collectedAt ?? "unbekannt"),
+    ...row.events.slice(0, 12).map(e => new Date(e.at).toISOString() + " " + e.message),
+    "CCU-Messung " + JSON.stringify({
+      id: row.id, type: row.type, current: row.points.at(-1), delta24hDb: row.delta,
+      radio: row.radio && { telegrams: row.radio.telegrams, dutyCycle: row.radio.dutyCycle, avgRssi: row.radio.avgRssi, checkedAt: row.radio.lastSeen }
+    })
+  ];
+  const result = await createAiLogAnalysis(mergeNotificationSettings(persistedNotificationSettings),
+    { logs, collectedAt: latestCcuSnapshot?.collectedAt }, "full", undefined, true);
+  if (!result) return res.status(400).json({ error: "Bitte zuerst KI in den Einstellungen aktivieren." });
+  res.json(result);
+});
+
 app.get("/api/logs/latest", async (_request, response) => {
   preventHttpCaching(response);
   const age = dataAgeStatus(latestCollector?.collectedAt, 3);
@@ -2683,6 +2732,8 @@ app.use((request, response, next) => {
   response.sendFile(join(frontendDist, "index.html"));
 });
 
+await deviceHistory.load().catch(() => { deviceHistory.error = "Geräteverlauf konnte nicht geladen werden."; });
+setInterval(() => void deviceHistory.prune().catch(() => { deviceHistory.error = "Bereinigung fehlgeschlagen."; }), hour);
 await loadPersistedCcuMasterdata();
 await loadPersistedCollector();
 await loadPersistedCcuSnapshot();
