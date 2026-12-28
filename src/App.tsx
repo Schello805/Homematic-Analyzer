@@ -5040,63 +5040,37 @@ function App() {
         </div>
       )}
 
-      <footer className="app-footer">
-        <div>
-          <strong>Homematic Analyzer</strong>
-          <span>Version {appVersion}</span>
-        </div>
-        <a href={repositoryUrl} target="_blank" rel="noreferrer">
-          GitHub Repository
-        </a>
-        <a className={`update-badge update-${updateStatus.state}`} href={updateStatus.url} target="_blank" rel="noreferrer">
-          <span>{updateStatus.label}</span>
-          <small>{updateStatus.detail}</small>
-        </a>
+      <footer className="console-footer">
+        <span>Homematic Analyzer · v{appVersion}</span>
+        <span role="status" className={isUpdateRunning ? "" : updateRunStatus?.status === "failed" ? "failed" : updateStatus.state}>
+          {isUpdateRunning ? "Update läuft …" : updateRunStatus?.status === "failed" ? "Letztes Update fehlgeschlagen" : updateStatus.label}
+        </span>
         {centralUpdateStatus?.state === "update" && (
-          <a className="update-badge update-update" href={centralUpdateStatus.url} target="_blank" rel="noreferrer">
-            <span>{centralUpdateStatus.label}</span>
-            <small>{centralUpdateStatus.detail}</small>
-          </a>
+          <a href={centralUpdateStatus.url} title={centralUpdateStatus.detail} target="_blank" rel="noreferrer">{centralUpdateStatus.label}</a>
         )}
-        {updateStatus.state === "update" && (
-          <button type="button" className="footer-update-button" onClick={() => requestAppUpdate(false)} disabled={isUpdateRunning}>
-            {isUpdateRunning ? "Update läuft …" : "Update starten"}
-          </button>
+        {updateStatus.state === "update" && !isUpdateRunning && (
+          <button type="button" onClick={() => requestAppUpdate(false)}>Update starten</button>
         )}
-        {updateStatus.state === "current" && (
-          <button type="button" className="footer-repair-button" onClick={() => requestAppUpdate(true)} disabled={isUpdateRunning}>
-            {isUpdateRunning ? "Update läuft …" : "Frontend reparieren"}
-          </button>
-        )}
-        {updateRunStatus && updateRunStatus.status !== "idle" && (
-          <div className={`update-run update-run-${updateRunStatus.status}`}>
-            <strong>
-              {updateRunStatus.status === "running"
-                ? "Update läuft im Hintergrund"
-                : updateRunStatus.status === "completed"
-                  ? "Update abgeschlossen"
-                  : "Update fehlgeschlagen"}
-            </strong>
-            <span>
-              {updateRunStatus.status === "running"
-                ? "Bitte warten. GitHub wird geladen, Abhängigkeiten werden installiert und die App wird gebaut."
-                : updateRunStatus.status === "completed"
-                  ? "Die App wurde aktualisiert. Die Seite lädt automatisch neu; der Button bleibt als Fallback."
-                  : updateRunStatus.error ?? "Bitte Log prüfen oder per SSH aktualisieren."}
-            </span>
-            {updateRunStatus.status === "completed" && (
-              <button type="button" className="primary-button" onClick={() => window.location.reload()}>
-                Seite neu laden
-              </button>
+        <a href={repositoryUrl} target="_blank" rel="noreferrer">GitHub</a>
+        <details>
+          <summary>Wartung</summary>
+          <div>
+            <a href={updateStatus.url} target="_blank" rel="noreferrer">{updateStatus.detail}</a>
+            {updateRunStatus?.status === "failed" && <span className="failed">{updateRunStatus.error || "Bitte Update-Log prüfen."}</span>}
+            {updateRunStatus?.status === "completed" && (
+              <button type="button" onClick={() => window.location.reload()}>Seite neu laden</button>
             )}
-            {updateRunStatus.log && (
+            {updateStatus.state === "current" && (
+              <button type="button" onClick={() => requestAppUpdate(true)} disabled={isUpdateRunning}>Frontend reparieren</button>
+            )}
+            {updateRunStatus?.log && (
               <details>
-                <summary>Update-Log anzeigen</summary>
+                <summary>Update-Log</summary>
                 <pre>{updateRunStatus.log}</pre>
               </details>
             )}
           </div>
-        )}
+        </details>
       </footer>
     </main>
   );

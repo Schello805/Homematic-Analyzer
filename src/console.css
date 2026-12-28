@@ -67,6 +67,26 @@ main .ha-shade {z-index:44}
 [data-theme=Dunkel] main .results .summary-card.status-ok {background:#12473f}
 [data-theme=Dunkel] main .results .summary-card.is-active {outline:2px solid var(--accent)}
 .ha-menu {display:none}
+.console-footer {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 14px;
+  margin-top:12px;
+  padding:8px 4px;
+  border-top:1px solid var(--edge);
+  color:var(--sub);
+  font-size:.85rem;
+}
+.console-footer > span:first-child {margin-right:auto}
+.console-footer :is(a,summary,button) {color:var(--accent);cursor:pointer;font-weight:600}
+.console-footer button {background:var(--paper);border:1px solid var(--edge);border-radius:6px;padding:4px 8px}
+.console-footer .failed {color:var(--risk);font-weight:650}
+.console-footer .current::before {content:"● ";color:#20aa78}
+.console-footer > details[open] {flex-basis:100%;min-width:0}
+.console-footer > details > div {display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:8px;overflow-wrap:anywhere}
+.console-footer details details {width:100%;min-width:0}
+.console-footer pre {max-height:240px;white-space:pre-wrap;overflow-wrap:anywhere}
 [data-theme=Dunkel] main :is(.panel,.results,.app-footer,.confirm-dialog,.records aside,.check-detail,.setup-card,.analysis-start,.history-panel,.history-list article,.diagnostics-grid article,.analysis-source-hub,.source-hub-card,.system-dashboard,.metric-card,.guided-action-card,.evidence li,.metric-tooltip,.script-box,.dc-metric-grid article,.dc-table-card,.dc-data-details,.dc-guidance-card,.dc-chart,.dc-chart-card,.dc-timeline,.ai-log-result,.check-list,.check-theme,.check-item,.action-device-list article,.action-evidence-list article,.setup-roadmap-step,.setup-note,.analysis-source-mode,.analysis-data-progress,.recommendation-banner,.record-tools input,.record-tools button,.record-samples div,.ha-grid td button:not([aria-pressed=true]),input,textarea,select) {
   background:var(--paper);color:var(--ink);border-color:var(--edge);box-shadow:none
 }
