@@ -1361,106 +1361,6 @@ function App() {
     });
   }, [activeCheck, resolvedCheckThemes]);
 
-  const guidedActions = useMemo(() => {
-    if (!displayedAnalysis) return [];
-
-    const actions: Array<{
-      id: string;
-      priority: number;
-      eyebrow: string;
-      title: string;
-      detail: string;
-      button: string;
-      modal: Exclude<ActionModal, null>;
-      checkId?: string;
-    }> = [];
-    const findCheck = (id: string) => displayedAnalysis.checks.find((check) => check.id === id);
-    const alarmCheck = findCheck("alarm-messages");
-    const serviceCheck = findCheck("service-messages");
-    const reachabilityCheck = findCheck("reachability");
-    const dutyCheck = findCheck("duty-cycle");
-    const signalCheck = findCheck("signal-strength");
-    const routingCheck = findCheck("routing-topology");
-    const logCheck = findCheck("logs");
-
-    if (alarmCheck && alarmCheck.status !== "ok" && alarmCheck.status !== "unavailable") {
-      actions.push({
-        id: "alarms",
-        priority: 100,
-        eyebrow: "Zuerst",
-        title: alarmCheck.title,
-        detail: alarmCheck.summary,
-        button: "Alarmmeldungen ansehen",
-        modal: "check",
-        checkId: alarmCheck.id
-      });
-    }
-    const deviceAttentionChecks = [serviceCheck, reachabilityCheck]
-      .filter((check): check is AnalysisCheck => Boolean(check && check.status !== "ok" && check.status !== "unavailable"));
-    if (deviceAttentionChecks.length > 0) {
-      const primaryDeviceCheck = deviceAttentionChecks.find((check) => check.status === "critical")
-        ?? deviceAttentionChecks.find((check) => check.status === "warning")
-        ?? deviceAttentionChecks[0];
-      actions.push({
-        id: "device-state",
-        priority: 90,
-        eyebrow: "Danach",
-        title: deviceAttentionChecks.length > 1 ? "Gerätemeldungen gemeinsam prüfen" : primaryDeviceCheck.title,
-        detail: deviceAttentionChecks.map((check) => check.summary).join(" "),
-        button: deviceAttentionChecks.length > 1 ? "Gerätezustand öffnen" : "Details öffnen",
-        modal: "check",
-        checkId: primaryDeviceCheck.id
-      });
-    }
-    const radioAttentionChecks = [dutyCheck, signalCheck, routingCheck]
-      .filter((check): check is AnalysisCheck => Boolean(check && check.status !== "ok" && check.status !== "unavailable"));
-    if (radioAttentionChecks.length > 0) {
-      const primaryRadioCheck = radioAttentionChecks.find((check) => check.id === "duty-cycle")
-        ?? radioAttentionChecks.find((check) => check.id === "signal-strength")
-        ?? radioAttentionChecks[0];
-      actions.push({
-        id: "radio-state",
-        priority: 75,
-        eyebrow: "Funk",
-        title: radioAttentionChecks.length > 1 ? "Funkzustand gemeinsam einordnen" : primaryRadioCheck.title,
-        detail: `${radioAttentionChecks.map((check) => check.summary).join(" ")}${form.snifferEnabled && analysisSnifferMode === "with-sniffer" ? " Snifferdaten ergänzen bei Bedarf die Verursacheranalyse." : ""}`,
-        button: primaryRadioCheck.id === "duty-cycle"
-          ? "Verursacher prüfen"
-          : primaryRadioCheck.id === "signal-strength" ? "Signalwerte öffnen" : "Funkdetails öffnen",
-        modal: primaryRadioCheck.id === "duty-cycle"
-          ? "duty"
-          : primaryRadioCheck.id === "signal-strength" ? "signal" : "check",
-        checkId: primaryRadioCheck.id
-      });
-    }
-    if (logCheck?.status === "unavailable") {
-      const collectorWasSeen = Boolean(collectorStatus?.available);
-      const collectorIsStale = collectorStatus?.state === "stale";
-      const lastCollectorAt = collectorStatus?.collectedAt
-        ? new Date(collectorStatus.collectedAt).toLocaleString("de-DE")
-        : undefined;
-      actions.push({
-        id: "collector",
-        priority: 55,
-        eyebrow: collectorWasSeen ? "Verbindung prüfen" : "Daten ergänzen",
-        title: collectorIsStale
-          ? "CCU Add-on sendet nicht mehr"
-          : collectorWasSeen
-            ? "CCU Add-on liefert keine Logs"
-            : "CCU Add-on installieren",
-        detail: collectorIsStale
-          ? `Das Add-on war bereits eingerichtet, hat aber seit ${lastCollectorAt ?? "längerer Zeit"} keine Daten mehr gesendet.`
-          : collectorWasSeen
-            ? "Das Add-on sendet Systemwerte, aber aktuell keine lesbaren Logzeilen."
-            : "Logs fehlen noch. Das verhindert die belegbare Erkennung von Scriptfehlern, Dienstneustarts und auffälligen externen Zugriffen.",
-        button: collectorWasSeen ? "Add-on prüfen" : "Add-on installieren",
-        modal: "collector",
-        checkId: logCheck.id
-      });
-    }
-
-    return actions.sort((left, right) => right.priority - left.priority).slice(0, 5);
-  }, [displayedAnalysis, collectorStatus, form.snifferEnabled, analysisSnifferMode]);
 
   const actionModalCheck = useMemo(
     () => displayedAnalysis?.checks.find((check) => check.id === actionModalCheckId),
@@ -3550,7 +3450,8 @@ function App() {
             } else if(id==="system") {
               const section=document.querySelector(".system-dashboard");
               if(section) section.scrollIntoView(); else navigateTo("diagnostics");
-            } else openActionModal("check",id);
+            } else if (id === "duty-cycle" && form.snifferEnabled) openActionModal("duty");
+            else openActionModal("check",id);
           }}/>
           {analysisDataRefreshing && (
             <div className="analysis-data-progress" aria-live="polite">
@@ -3635,34 +3536,6 @@ function App() {
             </section>
           )}
 
-          {guidedActions.length > 0 && (
-            <section className="guided-actions" aria-labelledby="guided-actions-title">
-              <div className="guided-actions__header">
-                <div>
-                  <h3 id="guided-actions-title">Nächste Schritte</h3>
-                  <InfoTooltip label="So verwendest du die Liste">
-                    Nach Priorität sortiert. Öffne nur den Schritt, den du gerade bearbeiten möchtest.
-                  </InfoTooltip>
-                </div>
-                <span>{guidedActions.length} Schritte</span>
-              </div>
-              <div className="guided-actions__grid">
-                {guidedActions.map((action, index) => (
-                  <article className="guided-action-card" key={action.id}>
-                    <div className="guided-action-card__number">{index + 1}</div>
-                    <div>
-                      <small>{action.eyebrow}</small>
-                      <h4>{action.title}</h4>
-                      <p>{action.detail}</p>
-                    </div>
-                    <button type="button" onClick={() => openActionModal(action.modal, action.checkId)}>
-                      {action.button}
-                    </button>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
 
           {analysis.systemDashboard?.available && (
             <div className="system-dashboard">
