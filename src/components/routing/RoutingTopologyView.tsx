@@ -482,8 +482,8 @@ export function RoutingTopologyView({
           <svg className="routing-map" viewBox="0 0 1000 600" role="img" aria-label="Grafische Funk-Topologie mit Signalqualität, Warteschleife und belegten Wegen">
             <defs>
               <radialGradient id="routing-map-background" cx="50%" cy="48%" r="72%">
-                <stop offset="0%" stopColor="#f5f9ff" />
-                <stop offset="100%" stopColor="#ffffff" />
+                <stop offset="0%" stopColor="var(--night-raised, #f5f9ff)" />
+                <stop offset="100%" stopColor="var(--night-paper, #ffffff)" />
               </radialGradient>
               <marker id="routing-arrow-confirmed" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="strokeWidth">
                 <path d="M 0 0 L 8 4 L 0 8 z" fill="#3478f6" />
