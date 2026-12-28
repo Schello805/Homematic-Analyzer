@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import packageInfo from "../package.json";
 import { Devices } from "./Devices";
+import { CheckFinding, needsAction } from "./components/analysis/CheckFinding";
 import { ConsoleNav, History, LogTable, Overview, type QuickDevice } from "./Console";
 import { DataGrid } from "./DataGrid";
 import { EvidenceDetail, SourceBadge } from "./components/analysis/EvidenceDetail";
@@ -1403,7 +1404,7 @@ function App() {
     if (visibleChecks.length > 0) {
       const isActiveVisible = visibleChecks.some((check) => check.id === activeCheck);
       if (!isActiveVisible) {
-        setActiveCheck(visibleChecks.find((check) => check.status !== "ok")?.id ?? visibleChecks[0].id);
+        setActiveCheck(firstRelevantCheckId({ checks: visibleChecks }));
       }
     } else {
       setActiveCheck(null);
@@ -1962,7 +1963,7 @@ function App() {
       setActiveCheck(
         targetCheckId && data.checks.some((check) => check.id === targetCheckId)
           ? targetCheckId
-          : data.checks.find((check) => check.status !== "ok")?.id ?? data.checks[0]?.id ?? null
+          : firstRelevantCheckId(data)
       );
       showToast({
         type: criticalCount > 0 ? "warning" : "success",
@@ -3203,6 +3204,12 @@ function App() {
             </div>
           </div>
 
+          {analysis?.checks.filter(check => check.id === "logs" && needsAction(check)).map(check => (
+            <div key={check.id}>
+              <small>Letzte Analyse · {new Date(analysis.generatedAt).toLocaleString("de-DE")}</small>
+              <CheckFinding check={check} />
+            </div>
+          ))}
           <div className="ai-log-controls">
             <div>
               <strong>Was soll geprüft werden?</strong>
@@ -3838,15 +3845,17 @@ function App() {
                     className={`check-item status-${check.status} ${activeCheck === check.id ? "is-active" : ""}`}
                     onClick={() => {
                       setActiveCheck(check.id);
-                      if (check.id === "logs") setCurrentPage("logs");
+                      if (check.id === "logs") navigateTo("logs");
                     }}
                     key={check.id}
                   >
                     <div className="check-item-head">
                       {getStatusIcon(check.status, "check-item-icon")}
                       <span>{check.title}</span>
+                      {needsAction(check) && <span className="finding-label">{statusLabel[check.status]}</span>}
                     </div>
-                    <small>{check.id === "logs" ? "Logs öffnen" : check.category}</small>
+                    {needsAction(check) && <small className="finding-preview" title={check.summary}>{check.summary}</small>}
+                    {check.id === "logs" && <small>Logs öffnen →</small>}
                   </button>
                 ));
                 const containsActiveCheck = group.checks.some((check) => check.id === activeCheck);
@@ -3915,7 +3924,7 @@ function App() {
                       </span>
                       <h3>{check.title}</h3>
                     </div>
-                    <p className="lead">{check.summary}</p>
+                    {needsAction(check) ? <CheckFinding check={check}/> : <p className="lead">{check.summary}</p>}
                     {relatedTheme?.id === "foundation" && (
                       <div className="foundation-chain" aria-label="Prüfkette der CCU-Datenbasis">
                         {relatedTheme.checkIds.map((checkId, index) => {
@@ -3938,7 +3947,7 @@ function App() {
                         })}
                       </div>
                     )}
-                    {relatedChecks.length > 0 && (
+                    {relatedChecks.length > 0 && !needsAction(check) && (
                       <nav className="related-checks" aria-label={`Verwandte Prüfpunkte zu ${check.title}`}>
                         <span>Gehört zusammen mit</span>
                         <div>
@@ -3957,13 +3966,19 @@ function App() {
                       </nav>
                     )}
                     <div className="check-context-actions">
+                      {needsAction(check) && ["batteries","reachability","config-pending"].includes(check.id) && (
+                        <button type="button" onClick={()=>{
+                          navigateTo("devices");
+                          setDevicePreset(check.id === "batteries" ? "Batterie" : check.id === "reachability" ? "Nicht erreichbar" : "Konfiguration offen");
+                        }}>Betroffene Geräte anzeigen</button>
+                      )}
                       {["ccu-connection", "xml-api", "ccu-masterdata", "system-health"].includes(check.id) && (
                         <button type="button" onClick={() => setCurrentPage("setup")}>Setup öffnen</button>
                       )}
                       {["system-health", "logs", "external-access"].includes(check.id) && (
                         <button type="button" onClick={() => openActionModal("collector")}>Add-on öffnen</button>
                       )}
-                      {check.id === "duty-cycle" && (
+                      {check.id === "duty-cycle" && form.snifferEnabled && (
                         <button type="button" onClick={() => setCurrentPage("dc")}>DC-Analyzer öffnen</button>
                       )}
                       {check.id === "signal-strength" && form.snifferEnabled && analysisSnifferMode === "with-sniffer" && (
@@ -3988,7 +4003,7 @@ function App() {
                       />
                     )}
                     
-                    <div className={`recommendation-banner status-${check.status}`}>
+                    {!needsAction(check) && <div className={`recommendation-banner status-${check.status}`}>
                       <div className="banner-icon">
                         {getStatusIcon(check.status, "banner-svg")}
                       </div>
@@ -3996,7 +4011,7 @@ function App() {
                         <strong>Handlungsempfehlung</strong>
                         <p>{check.recommendation}</p>
                       </div>
-                    </div>
+                    </div>}
                     <h4>Belege</h4>
                     {check.evidence.length > 0 ? (
                       <>
@@ -4015,7 +4030,7 @@ function App() {
                           </li>
                         ))}
                       </ul>
-                      {check.id === "signal-strength" && (
+                      {check.id === "signal-strength" && check.evidence.some(isSignalQualityEvidence) && (
                         <SignalQualityEvidenceTable
                           evidence={check.evidence.filter(isSignalQualityEvidence)}
                           onImprove={openSignalImprovement}
@@ -4844,6 +4859,7 @@ function App() {
               <>
                 <p className="eyebrow">{actionModalCheck.category}</p>
                 <h2 id="action-modal-title">{actionModalCheck.title}</h2>
+                {needsAction(actionModalCheck) ? <CheckFinding check={actionModalCheck}/> : <>
                 <p>{actionModalCheck.summary}</p>
                 <div className={`recommendation-banner status-${actionModalCheck.status}`}>
                   <div className="banner-icon">{getStatusIcon(actionModalCheck.status, "banner-svg")}</div>
@@ -4852,6 +4868,7 @@ function App() {
                     <p>{actionModalCheck.recommendation}</p>
                   </div>
                 </div>
+                </>}
                 <div className="action-evidence-list">
                   {actionModalCheck.evidence.map((item, index) => (
                     <article key={`${item.source}-${index}`}>

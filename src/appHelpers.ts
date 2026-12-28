@@ -48,8 +48,12 @@ export function loadSavedRoutingTopology(): RoutingTopology | null {
   }
 }
 
-export function firstRelevantCheckId(analysis?: AnalysisResponse | null): string | null {
-  return analysis?.checks?.[0]?.id ?? null;
+export function firstRelevantCheckId(analysis?: Pick<AnalysisResponse,"checks"> | null): string | null {
+  for (const status of ["critical", "warning", "improvement", "unavailable", "ok"]) {
+    const match = analysis?.checks?.find(check => check.status === status);
+    if (match) return match.id;
+  }
+  return null;
 }
 
 export function filterSnifferFromCheck(check: any, _mode: any) { return check; }

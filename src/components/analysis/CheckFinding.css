@@ -1,0 +1,40 @@
+.finding, .check-item.status-warning, .check-item.status-critical, .check-item.status-improvement {
+  --marker: #397de5;
+  --surface: var(--night-hover, #eef5ff);
+}
+.finding.status-warning, .check-item.status-warning {
+  --marker: #df8c0b;
+  --surface: var(--night-warning-bg, #fff7df);
+}
+.finding.status-critical, .check-item.status-critical {
+  --marker: #e34d45;
+  --surface: var(--night-error-bg, #fff0ef);
+}
+.check-detail .finding, .confirm-dialog .finding, .logs-page .finding {
+  margin: 10px 0;
+  border: 1px solid var(--edge);
+  border-left: 4px solid var(--marker);
+  border-radius: 9px;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.45;
+}
+.finding > div { display:grid; grid-template-columns: 9rem minmax(0,1fr); gap:10px; padding:9px 12px }
+.finding > div + div { border-top:1px solid var(--edge) }
+.finding > div:first-child { font-weight:650 }
+.finding > div:last-child { background:var(--surface) }
+.finding dt { font-weight:700; color:var(--sub) }
+.finding dd { margin:0; overflow-wrap:anywhere }
+.check-list .check-item:is(.status-warning,.status-improvement,.status-critical) {
+  border-left-color:var(--marker);
+  color:var(--ink);
+}
+.check-list .check-item:is(.status-warning,.status-improvement,.status-critical).is-active { background:var(--surface) }
+.check-list .check-item .finding-preview {
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  line-height:1.4; overflow-wrap:anywhere; color:var(--sub)
+}
+.check-list .check-item-head .finding-label {margin-left:auto; font-size:.78rem; padding:2px 6px; border-radius:5px; background:var(--surface)}
+.check-list .check-item-head {flex-wrap:wrap}
+@media(max-width:650px){ .finding > div {grid-template-columns:1fr;gap:2px} }

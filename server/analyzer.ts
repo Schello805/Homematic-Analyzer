@@ -686,7 +686,7 @@ export function createAnalysis(
       status: hasCcuData ? (lowBatteryDevices.length > 0 ? "warning" : "ok") : "unavailable",
       summary: hasCcuData
         ? lowBatteryDevices.length
-          ? `${lowBatteryDevices.length} Geräte melden einen niedrigen Batteriestand: ${deviceNames(ccu?.devices ?? [], (device) => device.lowBattery)}.`
+          ? `${lowBatteryDevices.length === 1 ? "1 Gerät meldet" : lowBatteryDevices.length + " Geräte melden"} einen niedrigen Batteriestand: ${deviceNames(ccu?.devices ?? [], (device) => device.lowBattery)}.`
           : "Keine niedrigen Batteriestände gefunden."
         : "Batteriezustände sind ohne CCU-Daten nicht verfügbar.",
       recommendation: hasCcuData
@@ -710,7 +710,7 @@ export function createAnalysis(
         ? unreachableGatewayCount > 0
           ? `${unreachableGatewayCount} Funk-Gateway${unreachableGatewayCount === 1 ? "" : "s"} nicht erreichbar. Die Funkabdeckung kann dadurch deutlich eingeschränkt sein.`
         : unreachableDevices.length
-          ? `${unreachableDevices.length} Geräte sind auffällig: ${deviceNames(ccu?.devices ?? [], (device) => device.unreachable)}.`
+          ? `${unreachableDevices.length === 1 ? "1 Gerät ist" : unreachableDevices.length + " Geräte sind"} nicht erreichbar: ${deviceNames(ccu?.devices ?? [], (device) => device.unreachable)}.`
           : unreachableServiceMessages.length
             ? `${unreachableServiceMessages.length} Erreichbarkeits-Servicemeldungen wurden gefunden.`
           : "Keine nicht erreichbaren Geräte gefunden."
@@ -719,7 +719,7 @@ export function createAnalysis(
         ? unreachableGatewayCount > 0
           ? "Kritisch: Stromversorgung, Netzwerkverbindung und Status-LED des Gateways sofort prüfen. Bis zur Wiederherstellung können zugeordnete Geräte schlechter oder gar nicht erreichbar sein."
         : unreachableCount
-          ? "Betroffene Geräte auf Strom/Batterie, Entfernung und Funkhindernisse prüfen. Kritisch wird es erst bei Alarmmeldung oder wiederholter Störung."
+          ? "Prüfe zuerst Stromversorgung oder Batterie. Bleibt die Störung nach dem nächsten Gerätekontakt bestehen, prüfe Entfernung und Funkhindernisse."
           : "Kein Handlungsbedarf."
         : "CCU-Zugang einrichten, um nicht erreichbare Geräte nachweisbar zu erkennen.",
       access: ["ccu"],
@@ -743,7 +743,7 @@ export function createAnalysis(
       status: hasCcuData ? (configPendingDevices.length > 0 ? "warning" : "ok") : "unavailable",
       summary: hasCcuData
         ? configPendingDevices.length
-          ? `${configPendingDevices.length} Geräte haben ausstehende Konfiguration: ${deviceNames(ccu?.devices ?? [], (device) => device.configPending)}.`
+          ? `Einstellungen noch nicht übertragen an: ${deviceNames(ccu?.devices ?? [], (device) => device.configPending)}.`
           : "Keine ausstehende Gerätekonfiguration gefunden."
         : "Ausstehende Konfiguration kann ohne CCU-Daten nicht geprüft werden.",
       recommendation: hasCcuData
@@ -948,7 +948,7 @@ export function createAnalysis(
           : "Loganalyse ist ohne SSH oder CCU Add-on nicht möglich.",
       recommendation: currentCollector?.logs?.length
         ? logAnalysis.relevantLines.length > 0
-          ? "Prüfe die genannten Logzeilen. Nur diese werden als Auffälligkeit gewertet."
+          ? "Vergleiche Uhrzeit und Geräteadresse der Logtreffer. Prüfe bei wiederholten Fehlern die Erreichbarkeit des betroffenen Geräts."
           : "Kein Handlungsbedarf aus diesen Logzeilen. Debug/Verbose-Ausgaben sind normale technische Protokolleinträge."
         : collector && !collectorIsFresh
           ? "Das Add-on war bereits eingerichtet. Prüfe es in der CCU-Zusatzsoftware oder installiere es erneut."

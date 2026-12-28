@@ -48,7 +48,7 @@ export function Devices({ start, focusId, preset }: { start: () => void; focusId
   const filters: Record<string, (d: Device) => boolean> = {
     Alle: () => true, Auffällig: d => !!flags(d), "Geändert · 24 h": changed,
     "Logtreffer": d => !!d.issues.length, Favoriten:d=>pins.includes(d.id),
-    "Nicht erreichbar": d=>d.unreachable, Batterie:d=>d.lowBattery
+    "Nicht erreichbar": d=>d.unreachable, Batterie:d=>d.lowBattery, "Konfiguration offen":d=>d.configPending
   };
   const rows = all.filter(filters[filter]).filter(d => [d.name,d.id,d.type].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a,b) => Number(!!flags(b))-Number(!!flags(a)) || (b.events[0]?.at ?? 0)-(a.events[0]?.at ?? 0) || a.name.localeCompare(b.name,"de"));

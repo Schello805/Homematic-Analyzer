@@ -1050,7 +1050,7 @@ h2 {
 
 .dc-guidance-card.needs-action {
   border-color: #fedf89;
-  background: var(--night-success-bg, #fffbeb);
+  background: var(--night-warning-bg, #fffbeb);
 }
 
 .dc-guidance-card > div:first-child {
@@ -1166,7 +1166,7 @@ h2 {
 
 .dc-status-card {
   border-color: #fedf89;
-  background: var(--night-success-bg, #fffbeb);
+  background: var(--night-warning-bg, #fffbeb);
 }
 
 .dc-status-card.is-connected {
@@ -1236,7 +1236,7 @@ h2 {
   color: var(--night-muted, #5d687d);
   font-size: 0.82rem;
   line-height: 1.35;
-  background: var(--night-success-bg, #fffbeb);
+  background: var(--night-warning-bg, #fffbeb);
 }
 
 .sniffer-retention-note {
@@ -4366,7 +4366,7 @@ pre {
 
 .metric-card-warning {
   border: 2px solid #f79009;
-  background: linear-gradient(135deg, var(--night-success-bg, #fffdf5), var(--night-success-bg, #fffae8));
+  background: linear-gradient(135deg, var(--night-warning-bg, #fffdf5), var(--night-warning-bg, #fffae8));
   box-shadow: 0 10px 24px rgba(247, 144, 9, 0.12);
 }
 
@@ -4436,7 +4436,7 @@ pre {
 .metric-help.needs-attention {
   color: var(--night-warning, #b54708);
   border-color: #fedf89;
-  background: var(--night-success-bg, #fffaeb);
+  background: var(--night-warning-bg, #fffaeb);
 }
 
 .metric-tooltip {
@@ -4692,7 +4692,7 @@ pre {
 
 .check-theme__count.status-warning {
   color: var(--night-warning, #b54708);
-  background: var(--night-success-bg, #fffaeb);
+  background: var(--night-warning-bg, #fffaeb);
 }
 
 .check-theme__count.status-improvement {
@@ -5240,7 +5240,7 @@ pre {
   color: var(--night-link, #1e3a8a);
 }
 .recommendation-banner.status-warning {
-  background-color: var(--night-success-bg, #fffbeb);
+  background-color: var(--night-warning-bg, #fffbeb);
   border-color: #fde68a;
   color: var(--night-warning, #78350f);
 }
@@ -5308,7 +5308,7 @@ pre {
 }
 .pill.status-warning {
   color: var(--night-warning, #b54708);
-  background: var(--night-success-bg, #fffaeb);
+  background: var(--night-warning-bg, #fffaeb);
 }
 .pill.status-critical {
   color: var(--night-error, #b42318);
