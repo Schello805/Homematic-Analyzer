@@ -2240,6 +2240,12 @@ function deviceReport() {
   });
 }
 
+app.get("/api/devices/directory", (_req, res) => {
+  preventHttpCaching(res);
+  res.json((latestCcuSnapshot?.devices ?? []).map(({address,name,type,unreachable,lowBattery}) =>
+    ({id:serial(address),name,type,unreachable,lowBattery})));
+});
+
 app.get("/api/devices", (req, res) => {
   preventHttpCaching(res);
   const rows = deviceReport();

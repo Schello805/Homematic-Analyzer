@@ -1,0 +1,103 @@
+:root { --rail:190px; --paper:#fff; --base:#f1f5fa; --ink:#17263d; --sub:#526783; --edge:#d9e3ee; --tint:#e9f2ff; --accent:#155ac1; --attention:#fff6e2; --risk:#a43b18; --space:12px; scroll-padding-top:68px; background:var(--base); color:var(--ink) }
+:root[data-density=compact] { --space:7px; font-size:14px }
+:root[data-rail=mini] { --rail:60px }
+:root[data-theme=Dunkel] { color-scheme:dark; --paper:#162337; --base:#0d1726; --ink:#e4edf9; --sub:#abbfd8; --edge:#32445c; --tint:#1f385a; --accent:#95c6ff; --attention:#402f1d; --risk:#ffbc83 }
+main { padding:0 12px 18px calc(var(--rail) + 12px); font-size:.96rem }
+main .panel,main .results,main .app-footer { border-radius:12px; box-shadow:none; border-color:var(--edge); background:var(--paper) }
+.ha-rail { position:fixed; z-index:90; left:0; top:0; bottom:0; background:#0f2039; color:#d5e0f2; width:var(--rail); display:flex; flex-direction:column; padding:10px 8px; overflow:auto }
+.ha-rail button { display:flex; align-items:center; gap:10px; padding:11px 12px; border:0; border-radius:8px; color:inherit; background:none; text-align:left; width:100%; cursor:pointer; font-weight:550; margin:2px 0 }
+.ha-rail nav { margin:16px 0; border-top:1px solid #ffffff24; padding-top:14px }
+.ha-rail button:hover {background:#22395c}
+.ha-rail button[aria-current] {background:#245cc3; color:white}
+.ha-rail b { margin-left:auto; font-size:.8rem; color:#d6e9ff }
+.ha-rail .ha-fold {margin-top:auto}
+.ha-logo img {width:34px;border-radius:9px}
+.ha-rail .ha-logo {padding:5px;font-weight:750;color:white;line-height:1.35}
+.ha-top { display:flex; gap:9px; align-items:center; min-height:54px; position:sticky; top:0; z-index:65; background:var(--base); margin-bottom:4px }
+.ha-top strong {font-size:1.13rem; margin-right:auto}
+.ha-top button,.ha-top summary,.ha-tools button,.ha-tools input:not([type=checkbox]),.ha-tools select,.ha-tools summary,.ha-options select,.ha-dialog input,.ha-dialog button,.record-tools button,.record-tools input { border:1px solid var(--edge); background:var(--paper); color:var(--ink); padding:6px 10px; font:inherit; border-radius:7px; cursor:pointer; min-height:32px }
+.ha-search {display:flex;align-items:center;gap:8px; min-width:min(27vw,400px)}
+.ha-search kbd {margin-left:auto;font-size:.8rem;color:var(--sub)}
+.ha-top button:hover,.ha-tools button:hover,.ha-dialog .picked,.ha-dialog button:hover {background:var(--tint);color:var(--accent)}
+.ha-options,.ha-columns {position:relative}
+.ha-options>div,.ha-tools .ha-columns>div {position:absolute;right:0;top:calc(100% + 4px);z-index:10;min-width:175px;background:var(--paper);border:1px solid var(--edge);padding:12px;display:grid;gap:10px;border-radius:10px;box-shadow:0 10px 28px #081e4221}
+.ha-options label,.ha-tools label {display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.9rem}
+.ha-tools label {justify-content:start}
+.ha-dialog {width:min(92vw,640px); max-height:72vh; border:1px solid var(--edge); border-radius:14px; padding:12px; color:var(--ink); background:var(--paper)}
+.ha-dialog::backdrop,.ha-shade {background:#0b183995}
+.ha-dialog input,.ha-dialog button {width:100%;padding:11px;text-align:left;overflow-wrap:anywhere}
+.ha-dialog input {position:sticky;top:0;cursor:text}
+.ha-dialog button {border:none}
+.ha-overview {margin:0 0 12px}
+.ha-overview summary {cursor:pointer;color:var(--accent);font-size:.87rem;width:fit-content;margin:0 0 7px auto}
+.ha-overview>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:7px}
+.ha-overview>div button {padding:10px;display:grid;gap:6px;align-content:start;text-align:left;background:var(--base);border:1px solid var(--edge);border-radius:9px;cursor:pointer;color:var(--ink);overflow-wrap:anywhere}
+.ha-overview>div button:hover {border-color:var(--accent)}
+.ha-overview span {font-size:.84rem;font-weight:600;color:var(--sub)}
+.ha-overview strong {font-size:1.28rem;font-variant-numeric:tabular-nums}
+.ha-overview svg {width:100%;color:var(--accent)}
+.ha-overview button.alert {background:var(--attention);color:var(--risk)}
+.ha-grid {min-width:0;max-width:100%}
+.ha-tools,.ha-tools>div {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ha-tools {margin:7px 0}
+.ha-tools small {margin-left:auto;color:var(--sub)}
+.ha-scroll {max-height:65vh;overflow:auto;border:1px solid var(--edge);border-radius:9px}
+.ha-grid table {width:100%;border-collapse:collapse;text-align:left;font-size:.93rem;font-variant-numeric:tabular-nums}
+.ha-grid th,.ha-grid td {padding:var(--space) 9px;border-bottom:1px solid var(--edge);color:var(--ink)}
+.ha-grid th {position:sticky;top:0;background:var(--base);z-index:1;white-space:nowrap}
+.ha-grid th button {color:var(--sub);font:inherit;font-weight:650;border:0;background:none;cursor:pointer;padding:0}
+.ha-grid th[aria-sort]:not([aria-sort=none]) button {color:var(--accent)}
+.ha-grid code {white-space:pre-wrap;overflow-wrap:anywhere;color:inherit;background:transparent}
+.ha-grid small {display:block;color:var(--sub)}
+.ha-grid .ha-attention {background:var(--attention)}
+.ha-grid tbody tr:hover,.ha-grid .selected {background:var(--tint)}
+.ha-grid td button:not([aria-pressed=true]) {color:var(--accent)}
+.ha-grid .rssi-assessment {font-size:.84rem}
+.ha-top {z-index:39}
+.ha-rail {z-index:45}
+main .ha-shade {z-index:44}
+.ha-tools input[type=search] {width:min(230px,100%);cursor:text}
+.ha-grid {margin-bottom:8px}
+[data-theme=Dunkel] main .app-footer :is(.update-badge,.update-run,.footer-repair-button),
+[data-theme=Dunkel] main .results :is(.summary-card,.check-theme summary,.check-theme__items,.check-theme__total,.check-theme__count,.auto-refresh-pill,.score,.guided-actions__header>span,.analysis-source-mode>div,.check-focus-bar) {
+  color:var(--ink);background:var(--tint);border-color:var(--edge)
+}
+[data-theme=Dunkel] main .results .summary-card.status-warning {background:#573913}
+[data-theme=Dunkel] main .results .summary-card.status-critical {background:#592934}
+[data-theme=Dunkel] main .results .summary-card.status-ok {background:#12473f}
+[data-theme=Dunkel] main .results .summary-card.is-active {outline:2px solid var(--accent)}
+.ha-menu {display:none}
+[data-theme=Dunkel] main :is(.panel,.results,.app-footer,.confirm-dialog,.records aside,.check-detail,.setup-card,.analysis-start,.history-panel,.history-list article,.diagnostics-grid article,.analysis-source-hub,.source-hub-card,.system-dashboard,.metric-card,.guided-action-card,.evidence li,.metric-tooltip,.script-box,.dc-metric-grid article,.dc-table-card,.dc-data-details,.dc-guidance-card,.dc-chart,.dc-chart-card,.dc-timeline,.ai-log-result,.check-list,.check-theme,.check-item,.action-device-list article,.action-evidence-list article,.setup-roadmap-step,.setup-note,.analysis-source-mode,.analysis-data-progress,.recommendation-banner,.record-tools input,.record-tools button,.record-samples div,.ha-grid td button:not([aria-pressed=true]),input,textarea,select) {
+  background:var(--paper);color:var(--ink);border-color:var(--edge);box-shadow:none
+}
+[data-theme=Dunkel] main :is(.panel,.results,.app-footer,.confirm-dialog) :is(h2,h3,h4,p,small,label,legend,summary,strong,em,li,span,a,code,button):not(.primary-button,.analyze-button,.button-link,.rssi-assessment,.pill,.data-age,.metric-status,.flag-badge,.source-badge,.tab-badge,.status-icon,.is-active,.dc-chart-bar,.dc-bar,.eyebrow) {
+  color:inherit
+}
+[data-theme=Dunkel] main :is(.panel,.results,.app-footer,.confirm-dialog) :is(.muted,.hint,.metric-card em,.record-tools small,.ha-grid small) {color:var(--sub)}
+[data-theme=Dunkel] main :is(.panel,.results,.app-footer,.confirm-dialog) :is(.light-button,.ghost-button,.evidence-action,.setup-note,.ha-grid th,.record-tools button,.ha-tools button,.ha-columns summary,.check-item,.check-theme-header,.analysis-source-mode button,.source-hub-card button,.metric-help,.collector-shortcut-button,.check-context-actions button,.setup-roadmap,.script-actions button,.records aside button) {background:var(--tint);color:var(--accent);border-color:var(--edge)}
+[data-theme=Dunkel] main :is(.record-tools,.ha-grid) button[aria-pressed=true] {background:#245cc3;color:white}
+[data-theme=Dunkel] main .ha-grid tr.selected {background:var(--tint)}
+[data-theme=Dunkel] main .ha-grid .ha-attention {background:var(--attention)}
+[data-theme=Dunkel] main .rssi-assessment strong {background:none}
+[data-theme=Dunkel] main .ha-overview button.alert {color:var(--risk)}
+@media(min-width:961px){
+  [data-rail=mini] .ha-rail :is(span,b){display:none}
+  [data-rail=mini] .ha-rail button{justify-content:center}
+}
+@media(max-width:960px){
+  main {padding:0 7px 12px}
+  .ha-rail {display:none;width:200px}
+  .ha-rail.open,.ha-menu {display:flex}
+  .ha-rail .ha-fold,.ha-search span {display:none}
+  .ha-shade {position:fixed;inset:0;z-index:89;border:0;width:100%}
+  .ha-search {min-width:auto}
+}
+@media(max-width:600px){
+  .ha-top {gap:4px}
+  .ha-top strong {font-size:.94rem}
+  .ha-top button,.ha-top summary {padding:5px 7px}
+  .ha-top kbd,.ha-top .ha-connection {display:none}
+  .ha-tools input:not([type=checkbox]) {max-width:100%;min-width:0}
+  .ha-overview>div {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ha-tools .ha-columns>div {right:-35px}
+}

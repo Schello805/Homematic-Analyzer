@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import packageInfo from "../package.json";
 import { Devices } from "./Devices";
+import { ConsoleNav, History, LogTable, Overview, type QuickDevice } from "./Console";
+import { DataGrid } from "./DataGrid";
 import { EvidenceDetail, SourceBadge } from "./components/analysis/EvidenceDetail";
 import { SignalQualityDeviceList, type SignalReceiverOption } from "./components/analysis/SignalQualityDeviceList";
 import { isSignalQualityEvidence, SignalQualityEvidenceTable } from "./components/analysis/SignalQualityEvidenceTable";
@@ -121,10 +123,14 @@ function App() {
   const [form, setForm] = useState<SetupForm>(loadSavedSetup);
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(initialNotificationSettings);
   const [currentPage, setCurrentPage] = useState<AppPage>(() => {
-    const stored = readSessionValue("homematic-analyzer-page");
-    return ["analysis", "devices", "dc", "logs", "diagnostics", "setup", "settings"].includes(stored ?? "") ? stored as AppPage : "analysis";
+    let stored = readSessionValue("homematic-analyzer-page");
+    try { stored ??= JSON.parse(localStorage.getItem("ha-ui-home") ?? "null"); } catch {}
+    return ["analysis", "devices", "history", "dc", "logs", "diagnostics", "setup", "settings"].includes(stored ?? "") ? stored as AppPage : "analysis";
   });
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [directory, setDirectory] = useState<QuickDevice[]>([]);
+  const [focusId, setFocusId] = useState("");
+  const [devicePreset,setDevicePreset] = useState("");
+  const [logKey, setLogKey] = useState(0);
   const updateReloadStarted = useRef(false);
   const snifferAutoRefreshInFlight = useRef(false);
   const analysisAutoRefreshInFlight = useRef(false);
@@ -170,8 +176,6 @@ function App() {
   const [snifferSnapshot, setSnifferSnapshot] = useState<SnifferSnapshot | null>(null);
   const [snifferHistory, setSnifferHistory] = useState<SnifferHistoryPayload | null>(null);
   const [snifferLoading, setSnifferLoading] = useState(false);
-  const [showAllSnifferDevices, setShowAllSnifferDevices] = useState(false);
-  const [showAllSnifferEvents, setShowAllSnifferEvents] = useState(false);
   const [activeSnifferMinute, setActiveSnifferMinute] = useState<number | null>(null);
   const [hoveredDutySegmentKey, setHoveredDutySegmentKey] = useState<string | null>(null);
   const [logPayload, setLogPayload] = useState<LogPayload | null>(null);
@@ -220,7 +224,8 @@ function App() {
   }, [currentPage, activeCheck]);
 
   const pageLabels = {
-    analysis: "Analyse",
+    analysis: "Dashboard",
+    history: "Verlauf",
     devices: "Geräte",
     dc: "DC-Analyzer",
     logs: "Logs",
@@ -231,13 +236,22 @@ function App() {
 
   function navigateTo(page: AppPage) {
     setCurrentPage(page);
-    setMobileMenuOpen(false);
+    setFocusId("");
+    setDevicePreset("");
+    if (page === "logs") setLogKey(k=>k+1);
+    window.scrollTo(0,0);
   }
 
-  function navigateHome() {
-    navigateTo("analysis");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  function focusDevice(id:string) {
+    navigateTo("devices");
+    setFocusId(id);
   }
+
+  useEffect(()=>{
+    const controller = new AbortController();
+    fetch("/api/devices/directory",{signal:controller.signal}).then(r=>r.json()).then(setDirectory).catch(()=>{});
+    return ()=>controller.abort();
+  },[analysis?.generatedAt,currentPage]);
   const hasAnalysis = Boolean(analysis);
   const initialAnalysisAttempted = useRef(false);
   const lastAnalysisSuccess = useRef(0);
@@ -271,12 +285,6 @@ function App() {
   const weakestRssiDevice = snifferSnapshot?.summary.weakestRssiDevice;
   const topDutyDevice = snifferSnapshot?.devices[0];
   const gatewayDutyCycleCards = snifferSnapshot?.summary.gateways?.slice(0, 3) ?? [];
-  const visibleSnifferDevices = showAllSnifferDevices
-    ? snifferSnapshot?.devices ?? []
-    : snifferSnapshot?.devices.slice(0, 10) ?? [];
-  const visibleSnifferEvents = showAllSnifferEvents
-    ? snifferSnapshot?.events ?? []
-    : snifferSnapshot?.events.slice(0, 10) ?? [];
   const ccuDutyCheck = analysis?.checks.find((check) => check.id === "duty-cycle");
   const ccuDutyEvidence = ccuDutyCheck?.evidence.find((item) => item.source.includes("CCU"));
   const analysisSourceItems = useMemo(() => {
@@ -1956,7 +1964,7 @@ function App() {
   }, [analysis?.generatedAt, currentPage, form.snifferEnabled, form.snifferPort]);
 
   useEffect(() => {
-    if (currentPage !== "diagnostics") return;
+    if (currentPage !== "diagnostics" && currentPage !== "history") return;
     void loadDiagnostics(false);
   }, [currentPage]);
 
@@ -1974,14 +1982,6 @@ function App() {
     return () => window.clearInterval(interval);
   }, [currentPage, form.hmipRoutingEnabled]);
 
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const closeMenu = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileMenuOpen(false);
-    };
-    window.addEventListener("keydown", closeMenu);
-    return () => window.removeEventListener("keydown", closeMenu);
-  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (form.hmipRoutingEnabled || !analysis?.checks.some((check) => check.id === "routing-topology")) return;
@@ -2187,57 +2187,10 @@ function App() {
         ))}
       </div>
 
-      <header className="app-topbar">
-        <button type="button" className="app-brand" onClick={navigateHome} aria-label="Zur Startseite">
-          <img src="/logo.png" alt="" aria-hidden="true" />
-          <div>
-            <strong>Homematic Analyzer</strong>
-            <span>Belegbare Smarthome-Analyse</span>
-          </div>
-        </button>
-        <button
-          type="button"
-          className={`mobile-menu-toggle ${mobileMenuOpen ? "is-open" : ""}`}
-          onClick={() => setMobileMenuOpen((current) => !current)}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="primary-navigation"
-          aria-label={mobileMenuOpen ? "Menü schließen" : "Menü öffnen"}
-        >
-          <span className="mobile-menu-current">{pageLabels[currentPage]}</span>
-          <span className="mobile-menu-icon" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-        </button>
-        <nav id="primary-navigation" className={`page-tabs ${mobileMenuOpen ? "is-open" : ""}`} aria-label="Bereiche">
-          <div className="page-tabs__left">
-            <button type="button" className={currentPage === "analysis" ? "is-active" : ""} onClick={() => navigateTo("analysis")}>
-              Analyse
-            </button>
-            <button type="button" className={currentPage === "devices" ? "is-active" : ""} onClick={() => navigateTo("devices")}>Geräte</button>
-            {form.snifferEnabled && (
-              <button type="button" className={currentPage === "dc" ? "is-active" : ""} onClick={() => navigateTo("dc")}>
-                DC-Analyzer
-              </button>
-            )}
-            <button type="button" className={currentPage === "logs" ? "is-active" : ""} onClick={() => navigateTo("logs")}>
-              Logs
-            </button>
-            <button type="button" className={currentPage === "diagnostics" ? "is-active" : ""} onClick={() => navigateTo("diagnostics")}>
-              Status
-            </button>
-            <button type="button" className={currentPage === "settings" ? "is-active" : ""} onClick={() => navigateTo("settings")}>
-              Einstellungen
-            </button>
-          </div>
-          <div className="page-tabs__right">
-            <button type="button" className={currentPage === "setup" ? "is-active" : ""} onClick={() => navigateTo("setup")}>
-              Setup <span className="tab-badge">{setupProgress.complete ? "✓" : `${setupProgress.percent}%`}</span>
-            </button>
-          </div>
-        </nav>
-      </header>
+      <ConsoleNav page={currentPage} labels={pageLabels} go={navigateTo} sniffer={!!form.snifferEnabled}
+        devices={directory} checks={analysis?.checks ?? []} ready={setupProgress.complete} openDevice={focusDevice}
+        busy={analysisDataRefreshing} refresh={()=>setupProgress.complete ? void runAnalysis() : navigateTo("setup")} />
+      {currentPage==="history" && <History data={analysisHistory}/>}
 
       {currentPage === "setup" && (
         <>
@@ -3136,45 +3089,16 @@ function App() {
                 </span>
                 <b>{snifferSnapshot.devices.length} Geräte · anzeigen</b>
               </summary>
-              <div className="dc-table-wrap">
-                <table className="dc-table">
-                  <thead>
-                    <tr>
-                      <th>Gerät</th>
-                      <th>Funkadresse</th>
-                      <th>Telegramme</th>
-                      <th>Sniffer-Funkzeit</th>
-                      <th>Anteil</th>
-                      <th>RSSI Zentrale</th>
-                      <th>RSSI Sniffer Ø</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleSnifferDevices.map((device) => (
-                      <tr key={device.address}>
-                        <td>
-                          <strong>{device.name}</strong>
-                          <span>{device.type ?? device.serial ?? (device.name === device.address ? "Name noch nicht auflösbar" : "")}</span>
-                        </td>
-                        <td><code>{device.address}</code></td>
-                        <td>{device.telegrams}</td>
-                        <td>{device.dutyCycle}%</td>
-                        <td>
-                          <div className="dc-mini-bar"><span style={{ width: `${Math.max(2, device.dutyShare)}%` }} /></div>
-                          {device.dutyShare}%
-                        </td>
-                        <td><RssiAssessment value={topologyNodeFor(device)?.ccuRssi} /></td>
-                        <td><RssiAssessment value={device.avgRssi} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {snifferSnapshot.devices.length > 10 && (
-                <button type="button" className="dc-more-button" onClick={() => setShowAllSnifferDevices((current) => !current)}>
-                  {showAllSnifferDevices ? "Nur die 10 höchsten Funklasten" : `Alle ${snifferSnapshot.devices.length} Geräte anzeigen`}
-                </button>
-              )}
+              <DataGrid id="funk" rows={snifferSnapshot.devices} identify={d=>d.address} columns={[
+                {label:"Gerät",value:d=>d.name,render:d=><>{d.name}<small>{d.type}</small></>},
+                {label:"Seriennummer",value:d=>d.serial},
+                {label:"Funkadresse",value:d=>d.address},
+                {label:"Telegramme",value:d=>d.telegrams},
+                {label:"Funkzeit %",value:d=>d.dutyCycle},
+                {label:"Anteil %",value:d=>d.dutyShare},
+                {label:"RSSI Zentrale",value:d=>topologyNodeFor(d)?.ccuRssi,render:d=><RssiAssessment value={topologyNodeFor(d)?.ccuRssi}/>},
+                {label:"RSSI Sniffer Ø",value:d=>d.avgRssi,render:d=><RssiAssessment value={d.avgRssi}/>}
+              ]}/>
               {snifferSnapshot.devices.some((device) => device.name === device.address) && (
                 <div className="dc-guidance-card needs-action">
                   <div>
@@ -3201,59 +3125,16 @@ function App() {
                 </span>
                 <b>{snifferSnapshot.events.length} gespeichert · anzeigen</b>
               </summary>
-              <div className="dc-table-wrap">
-                <table className="dc-table dc-telegram-table">
-                  <thead>
-                    <tr>
-                      <th>Zeit</th>
-                      <th>Von</th>
-                      <th>Von/An</th>
-                      <th>An</th>
-                      <th>RSSI Zentrale</th>
-                      <th>RSSI Sniffer</th>
-                      <th>Len</th>
-                      <th>Cnt</th>
-                      <th>Sniffer-Funkzeit</th>
-                      <th>Typ</th>
-                      <th>Flags</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleSnifferEvents.map((event, index) => (
-                      <tr key={`${event.raw}-${index}`}>
-                        <td>{formatSnifferTime(event.tstamp)}</td>
-                        <td>
-                          <strong>{event.fromName ?? event.fromAddress}</strong>
-                          <span>{event.fromSerial ?? event.fromAddress}</span>
-                        </td>
-                        <td>{event.fromName && event.toName ? `${event.fromName} → ${event.toName}` : "–"}</td>
-                        <td>
-                          <strong>{event.toName ?? event.toAddress}</strong>
-                          <span>{event.toSerial ?? event.toAddress}</span>
-                        </td>
-                        <td><RssiAssessment value={topologyNodeFor({ serial: event.fromSerial, address: event.fromAddress })?.ccuRssi} /></td>
-                        <td><RssiAssessment value={event.rssi} /></td>
-                        <td>{event.len}</td>
-                        <td>{event.cnt}</td>
-                        <td>{Math.round(event.dutyCycle * 10) / 10}%</td>
-                        <td>{event.type || "–"}</td>
-                        <td>
-                          <div className="flag-list">
-                            {event.flags.map((flag) => (
-                              <span className={`flag-badge ${flagClass(flag)}`} key={flag}>{flag}</span>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {snifferSnapshot.events.length > 10 && (
-                <button type="button" className="dc-more-button" onClick={() => setShowAllSnifferEvents((current) => !current)}>
-                  {showAllSnifferEvents ? "Nur die neuesten 10" : `Alle ${snifferSnapshot.events.length} Telegramme anzeigen`}
-                </button>
-              )}
+              <DataGrid id="telegramme" rows={snifferSnapshot.events} identify={(e,i)=>e.raw+i} columns={[
+                {label:"Zeit",value:e=>e.tstamp,render:e=>formatSnifferTime(e.tstamp)},
+                {label:"Von",value:e=>[e.fromName,e.fromSerial??e.fromAddress].join(" ")},
+                {label:"An",value:e=>[e.toName,e.toSerial??e.toAddress].join(" ")},
+                {label:"RSSI Zentrale",value:e=>topologyNodeFor({serial:e.fromSerial,address:e.fromAddress})?.ccuRssi},
+                {label:"RSSI Sniffer",value:e=>e.rssi,render:e=><RssiAssessment value={e.rssi}/>},
+                {label:"Len",value:e=>e.len},{label:"Cnt",value:e=>e.cnt},
+                {label:"Funkzeit %",value:e=>Math.round(e.dutyCycle*10)/10},
+                {label:"Typ",value:e=>e.type},{label:"Flags",value:e=>e.flags.join(" "),render:e=>e.flags.map(f=><span key={f} className={"flag-badge "+flagClass(f)}>{f}</span>)}
+              ]}/>
             </details>
             </>
           ) : (
@@ -3525,7 +3406,10 @@ function App() {
           </div>
 
           {logPayload?.logs.length ? (
-            <pre className="raw-log-view" aria-label="Rohlog">{logPayload.logs.join("\n")}</pre>
+            <>
+              <LogTable key={logKey} lines={logPayload.logs}/>
+              <details><summary>Rohlog</summary><pre className="raw-log-view">{logPayload.logs.join("\n")}</pre></details>
+            </>
           ) : (
             <div className="system-collector-empty">
               <div>
@@ -3557,7 +3441,7 @@ function App() {
         </section>
       )}
 
-      {currentPage === "devices" && <Devices start={() => void runAnalysis()} />}
+      {currentPage === "devices" && <Devices key={focusId} focusId={focusId} preset={devicePreset} start={() => void runAnalysis()} />}
       {currentPage === "analysis" && (
         <>
       {!analysis && <form className="analysis-start panel" onSubmit={runAnalysis}>
@@ -3655,6 +3539,19 @@ function App() {
             </div>
           </div>
 
+          <Overview data={displayedAnalysis ?? analysis} devices={directory} go={navigateTo} select={focusDevice} radio={form.snifferEnabled?snifferSnapshot:null} open={id=>{
+            if(id==="Batterie" || id==="Nicht erreichbar") {
+              navigateTo("devices");
+              setDevicePreset(id);
+            } else if(id==="warning"||id==="critical") {
+              setSelectedStatusFilter(id);
+              setActiveCheck(displayedAnalysis?.checks.find(c=>c.status===id)?.id??null);
+              document.querySelector(".result-filters")?.scrollIntoView();
+            } else if(id==="system") {
+              const section=document.querySelector(".system-dashboard");
+              if(section) section.scrollIntoView(); else navigateTo("diagnostics");
+            } else openActionModal("check",id);
+          }}/>
           {analysisDataRefreshing && (
             <div className="analysis-data-progress" aria-live="polite">
               <span aria-hidden="true">↻</span>

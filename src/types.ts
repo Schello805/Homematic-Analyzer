@@ -77,7 +77,7 @@ export type AnalysisResponse = {
 
 export type AnalysisSnifferMode = "base" | "with-sniffer";
 export type SettingsSaveState = "ready" | "pending" | "saving" | "saved" | "failed";
-export type AppPage = "analysis" | "devices" | "dc" | "logs" | "diagnostics" | "setup" | "settings";
+export type AppPage = "analysis" | "devices" | "history" | "dc" | "logs" | "diagnostics" | "setup" | "settings";
 
 export type NotificationMonitorStatus = {
   enabled: boolean;

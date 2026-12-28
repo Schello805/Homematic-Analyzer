@@ -19,11 +19,15 @@ function flags(d: Device) {
     (d.points.at(-1)?.rssi ?? 0) < -85 && "Schwacher Empfang"].filter(Boolean).join(" · ");
 }
 
-export function Devices({ start }: { start: () => void }) {
+import { DataGrid, usePreference } from "./DataGrid";
+
+export function Devices({ start, focusId, preset }: { start: () => void; focusId:string; preset:string }) {
   const [report, setReport] = useState<Report>();
-  const [query, search] = useState("");
-  const [filter, filterBy] = useState("Alle");
-  const [selected, select] = useState("");
+  const [query, search] = usePreference("device-query","");
+  const [filter, filterBy] = usePreference("device-filter","Alle");
+  const [pins,pin] = usePreference<string[]>("pins",[]);
+  const [selected, select] = useState(focusId);
+  useEffect(()=>{ if(focusId || preset){search("");filterBy(preset || "Alle");} },[focusId,preset]);
   const [error, fail] = useState("");
   useEffect(() => {
     const controller = new AbortController();
@@ -43,7 +47,8 @@ export function Devices({ start }: { start: () => void }) {
   const changed = (d: Device) => d.events.some(e => e.at >= Date.now() - day);
   const filters: Record<string, (d: Device) => boolean> = {
     Alle: () => true, Auffällig: d => !!flags(d), "Geändert · 24 h": changed,
-    "Logtreffer": d => !!d.issues.length
+    "Logtreffer": d => !!d.issues.length, Favoriten:d=>pins.includes(d.id),
+    "Nicht erreichbar": d=>d.unreachable, Batterie:d=>d.lowBattery
   };
   const rows = all.filter(filters[filter]).filter(d => [d.name,d.id,d.type].join(" ").toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a,b) => Number(!!flags(b))-Number(!!flags(a)) || (b.events[0]?.at ?? 0)-(a.events[0]?.at ?? 0) || a.name.localeCompare(b.name,"de"));
@@ -59,17 +64,15 @@ export function Devices({ start }: { start: () => void }) {
     {(error || report?.error) && <p role="alert">{error || report?.error}</p>}
     {!report ? !error && "Lade Geräte …" : !all.length ? "Noch keine CCU-Geräte. Bitte Analyse starten." : !rows.length ? "Keine Treffer." :
       <div className={active ? "record-layout split" : "record-layout"}>
-        <div className="record-scroll"><table><thead><tr>
-          <th>Gerät / Seriennummer</th><th>Status</th><th>CCU / 24 h</th><th>Letzte Änderung</th><th>Logs</th>
-        </tr></thead><tbody>
-          {rows.map((d,i) => <tr key={d.id || i} className={active === d ? "selected" : ""}>
-            <td><button disabled={!d.id} onClick={() => select(d.id)}>{d.name}</button><small>{d.id || "Keine Adresse"} · {d.type}</small></td>
-            <td className={flags(d) ? "flag" : ""}>{flags(d) || "Unauffällig"}</td>
-            <td><RssiAssessment value={d.points.at(-1)?.rssi}/>{d.delta != null && <small>{d.delta > 0 ? "+" : ""}{d.delta} dB</small>}</td>
-            <td>{d.events[0]?.message ?? "–"}<small>{d.events[0] && date(d.events[0].at)}</small></td>
-            <td>{d.issues.length || "–"}</td>
-          </tr>)}
-        </tbody></table></div>
+        <DataGrid id="geraete" rows={rows} search={false} identify={(d,i)=>d.id||String(i)} selected={d=>d===active} highlight={d=>!!flags(d)} columns={[
+          {label:"Gerät",value:d=>d.name,render:d=><><button aria-label="Favorit" aria-pressed={pins.includes(d.id)} disabled={!d.id} onClick={()=>pin(pins.includes(d.id)?pins.filter(x=>x!==d.id):[...pins,d.id])}>{pins.includes(d.id)?"★":"☆"}</button><button disabled={!d.id} onClick={()=>select(d.id)}>{d.name}</button><small>{d.type}</small></>},
+          {label:"Seriennummer",value:d=>d.id},
+          {label:"Status",value:d=>flags(d)||"Unauffällig"},
+          {label:"CCU",value:d=>d.points.at(-1)?.rssi,render:d=><RssiAssessment value={d.points.at(-1)?.rssi}/>},
+          {label:"24 h (dB)",value:d=>d.delta},
+          {label:"Letzte Änderung",value:d=>d.events[0]?.at,render:d=>d.events[0]?<>{d.events[0].message}<small>{date(d.events[0].at)}</small></>:"–"},
+          {label:"Logs",value:d=>d.issues.length}
+        ]}/>
         {active && <RecordDetail key={active.id} device={active} logsAt={report.logsAt} close={() => select("")}/>}
       </div>}
   </section>;
